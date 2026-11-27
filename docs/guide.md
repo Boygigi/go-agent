@@ -191,14 +191,14 @@ go run ./cmd/agent -env ../my.env
 
 | 文件 | 行数 | 为什么读它 |
 |---|---|---|
-| **`internal/agent/agent.go`** | 117 | ★★ **核心。整个 Agent 就是这一个 loop。** |
-| `internal/llm/types.go` | 65 | 协议数据结构。重点看 `ToolCall` / `ToolCallID` |
-| `internal/tools/registry.go` | 70 | 工具注册与分发 |
-| `internal/tools/builtin.go` | 230 | 三个真实工具，含路径沙箱实现 |
-| `internal/agent/agent_test.go` | 200 | ★★ **测试注释比代码更有信息量** |
-| `internal/llm/client.go` | 78 | HTTP 客户端，看 `Chat()` 就是唯一的外部等待点 |
-| `internal/tools/eval.go` | 136 | 手写递归下降解析器（计算器用） |
-| `internal/envfile/envfile.go` | 70 | 零依赖 `.env` 解析，含 BOM 处理 |
+| **`internal/agent/agent.go`** | 156 | ★★ **核心。整个 Agent 就是这一个 loop。** |
+| `internal/llm/types.go` | 98 | 协议数据结构。重点看 `ToolCall` / `ToolCallID` |
+| `internal/tools/registry.go` | 97 | 工具注册与分发 |
+| `internal/tools/builtin.go` | 266 | 三个真实工具，含路径沙箱实现 |
+| `internal/agent/agent_test.go` | 233 | ★★ **测试注释比代码更有信息量** |
+| `internal/llm/client.go` | 97 | HTTP 客户端，看 `Chat()` 就是唯一的外部等待点 |
+| `internal/tools/eval.go` | 152 | 手写递归下降解析器（计算器用） |
+| `internal/envfile/envfile.go` | 95 | 零依赖 `.env` 解析，含 BOM 处理 |
 
 ### 核心循环长什么样
 

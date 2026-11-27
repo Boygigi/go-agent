@@ -1,6 +1,6 @@
 // Package agent 实现 Agent 主循环。
 //
-// ★ 这个文件是整个项目的核心，只有 200 行左右。★
+// ★ 这个文件是整个项目的核心，只有 156 行。★
 //
 // 如果你只能读一个文件，就读这个。所有 Agent 框架
 // （LangChain、AutoGPT、Claude Code、Cursor）剥掉包装后都是这个东西。

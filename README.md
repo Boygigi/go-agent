@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](#license)
 [![Deps](https://img.shields.io/badge/dependencies-0-brightgreen)](#)
 
-零第三方依赖，约 900 行 Go 代码，实现一个完整可用的 LLM Agent。
+零第三方依赖，约 1100 行 Go 代码，实现一个完整可用的 LLM Agent。
 
 > **Agent = LLM + 工具 + 循环 + 上下文管理。**
 > 剥掉所有框架的包装，它就这么多。
@@ -93,7 +93,7 @@ Ollama、vLLM、Moonshot、OneAPI 都走第三种。详细配置见 **[指南](d
 
 **先手写一遍，你才能看穿任何框架在做什么、哪里有问题。**
 
-核心 loop 只有 [`117 行`](internal/agent/agent.go)：
+核心 loop 只有 [`156 行`](internal/agent/agent.go)：
 
 ```go
 for step := 0; step < MaxSteps; step++ {
@@ -113,7 +113,8 @@ for step := 0; step < MaxSteps; step++ {
 
 | 文档 | 内容 |
 |---|---|
-| **[指南](docs/guide.md)** | 完整使用说明、配置、代码地图、调试技巧 |
+| **[代码阅读指引](docs/reading-guide.md)** | **★ 准备读源码就先看这个**：阅读顺序 + 每步要回答的问题 |
+| **[使用指南](docs/guide.md)** | 完整使用说明、配置、代码地图、调试技巧 |
 | **[学习路线](docs/learning-path.md)** | 四阶段进阶路径 + 7 天实战计划 |
 
 ---
@@ -122,7 +123,7 @@ for step := 0; step < MaxSteps; step++ {
 
 ```
 cmd/agent/          入口
-internal/agent/     ★ 核心 loop（117 行）
+internal/agent/     ★ 核心 loop（156 行）
 internal/llm/       OpenAI 协议客户端
 internal/tools/     工具注册表 + 三个内置工具
 internal/envfile/   零依赖 .env 解析
