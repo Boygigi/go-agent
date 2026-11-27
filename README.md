@@ -1,26 +1,26 @@
-# Go-agent：手写一个 Agent，而不是调用一个框架
+# Go-agent
 
-一个**约 600 行、零框架依赖**的 Agent 学习项目。为有后端基础的 Go 工程师设计。
+**一个手写的 Agent，用来替代"背框架 API"。**
 
-> 核心论点：Agent 没有魔法。剥掉所有框架，它就是
-> **LLM + 工具 + 一个 while 循环 + 上下文管理**。
-> 先亲手写一遍，你才能看穿任何框架在做什么。
+[![Go](https://img.shields.io/badge/Go-1.21+-00ADD8?logo=go&logoColor=white)](https://go.dev)
+[![License](https://img.shields.io/badge/license-MIT-green)](#license)
+[![Deps](https://img.shields.io/badge/dependencies-0-brightgreen)](#)
+
+零第三方依赖，约 1000 行 Go 代码，实现一个完整可用的 LLM Agent。
+> **Agent = LLM + 工具 + 循环 + 上下文管理。**
+> 剥掉所有框架的包装，它就这么多。
 
 ---
 
-## 立刻跑起来（无需 API Key）
+## 30 秒上手
 
-```powershell
-go run ./cmd/agent -mock -once "(3+5)*2 等于几？"
+不需要 API Key，不需要注册：
+
+```bash
+go run ./cmd/agent -mock -once "(3+5)*2 等于几"
 ```
 
-输出会打印出每一步的时序——这就是你以后要在所有 Agent 框架里找的东西：
-
 ```
-*** MOCK 模式：不消耗真实 token，用于观察 loop 时序 ***
-模型: mock-model @ http://127.0.0.1:...
-工具: 3 个
-
 [step 1] 模型请求 1 个工具调用
   -> calculator({"expression":"(3+5)*2"})
   <- 16
@@ -30,105 +30,97 @@ go run ./cmd/agent -mock -once "(3+5)*2 等于几？"
 16
 ```
 
-**两轮模型调用，一次工具执行。** 就这么简单。
+**两轮模型调用，一次工具执行。** 这就是 Agent 的全部。
 
 ---
 
 ## 接真实模型
 
-```powershell
-# DeepSeek（推荐，便宜且中文好）
-$env:DEEPSEEK_API_KEY="sk-..."
-go run ./cmd/agent
+复制模板，填入 Key，直接跑：
 
-# 或 OpenAI
-$env:OPENAI_API_KEY="sk-..."
-go run ./cmd/agent
-
-# 或任意 OpenAI 兼容服务（Moonshot / 本地 vLLM / Ollama）
-$env:LLM_BASE_URL="http://localhost:8000/v1"
-$env:LLM_API_KEY="dummy"
-$env:LLM_MODEL="qwen2.5-7b-instruct"
+```bash
+cp .env.example .env    # Windows: Copy-Item .env.example .env
 go run ./cmd/agent
 ```
 
-交互模式支持多轮对话（`messages` 会累积——这就是"记忆"的真相）。
+支持 DeepSeek / OpenAI / 任意 OpenAI 兼容服务（Ollama、vLLM、Moonshot…）。
+详细配置见 **[指南](docs/guide.md)**。
 
 ---
 
-## 代码地图（按阅读顺序）
+## 它能做什么
 
-| 文件 | 行数 | 为什么读它 |
-|---|---|---|
-| **`internal/agent/agent.go`** | ~200 | **★ 核心。整个 Agent 就是这一个 loop。** |
-| `internal/llm/types.go` | ~110 | 协议的数据结构。重点看 `ToolCall` / `ToolCallID` |
-| `internal/tools/registry.go` | ~110 | 工具注册与分发 |
-| `internal/tools/builtin.go` | ~280 | 三个真实工具，含路径沙箱实现 |
-| `internal/agent/agent_test.go` | ~230 | **★ 测试注释比代码更有信息量**，讲清了 messages 的时序 |
-| `docs/learning-path.md` | - | **★ 四阶段学习路线 + 7 天计划** |
-
----
-
-## 内置工具
-
-| 工具 | 教给你什么 |
+| 能力 | 说明 |
 |---|---|
-| `calculator` | 工具就是普通后端代码——你已有的能力直接变成 Agent 的能力 |
-| `http_fetch` | Agent 如何获得实时信息；以及**提示注入从哪进来** |
-| `read_file` | **安全边界**：路径沙箱、越界拒绝（有测试守护） |
+| 🧮 **工具调用** | 模型自主决定何时调用、传什么参数 |
+| 🔁 **多轮循环** | 工具结果回灌，模型继续推理直到收敛 |
+| 🛡️ **错误自愈** | 工具报错作为信息返回给模型，而非崩溃 |
+| 🔒 **路径沙箱** | 文件工具拒绝越界访问，有测试守护 |
+| 💬 **多轮记忆** | `messages` 累积，跨轮次保持上下文 |
+| 📊 **Token 计量** | 每次调用统计用量，成本可控 |
+
+内置工具：`calculator` · `http_fetch` · `read_file`
 
 ---
 
-## 五个必做的破坏性实验
+## 为什么不用框架
 
-跑通之后，**故意把代码改坏**，观察怎么坏。这是理解得最快的方式：
+因为框架恰好隐藏了你最该理解的三件事：
 
-1. 删掉 `agent.go` 里 `a.messages = append(a.messages, assistantMsg)` → API 报 400
-   → *明白 `tool_calls` 消息是协议契约，不是可选项*
-2. 把 `ToolCallID` 置空 → API 报 400
-   → *明白 tool 结果必须精确配对到发起调用*
-3. 把 `MaxSteps` 改成 1 → 直接报"未收敛"
-   → *明白刹车是必需品*
-4. 工具改成 `return "", err`（而不是回灌 `"ERROR: "+err`）→ Agent 崩掉
-   → *明白**错误是给模型的信息，不是给你的异常***
-5. 把某个工具的 `description` 改成 `"计算"` → 模型开始乱调或不调
-   → *明白**工具描述就是 prompt***
+1. 模型是怎么"决定"调用工具的？
+2. 那个循环什么时候停？
+3. 上下文 token 为什么越用越多？
+
+**先手写一遍，你才能看穿任何框架在做什么、哪里有问题。**
+
+核心 loop 只有 [`117 行`](internal/agent/agent.go)：
+
+```go
+for step := 0; step < MaxSteps; step++ {
+    resp := LLM(messages, tools)          // 问模型下一步
+    if len(resp.ToolCalls) == 0 {
+        return resp.Content               // 收敛，结束
+    }
+    for _, call := range resp.ToolCalls { // 执行工具
+        messages = append(messages, Result(call))
+    }                                     // 结果回灌，继续循环
+}
+```
+
+---
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| **[指南](docs/guide.md)** | 完整使用说明、配置、代码地图、调试技巧 |
+| **[学习路线](docs/learning-path.md)** | 四阶段进阶路径 + 7 天实战计划 |
+
+---
+
+## 项目结构
+
+```
+cmd/agent/          入口 + mock 模型
+internal/agent/     ★ 核心 loop（117 行）
+internal/llm/       OpenAI 协议客户端
+internal/tools/     工具注册表 + 三个内置工具
+internal/envfile/   零依赖 .env 解析
+```
 
 ---
 
 ## 测试
 
-```powershell
-go test ./... -v
+```bash
+go test ./...
 ```
 
-测试用 `httptest` 伪造 LLM 服务端，**完全离线**，能断言：
-
-- 两轮调用的时序正确
-- assistant 的 `tool_calls` 消息未丢失（最常见的 400 错误）
-- 工具错误以 `ERROR:` 前缀回灌而非崩溃
-- 最大步数刹车生效
-- 文件工具拒绝 `../` 和绝对路径越界
+完全离线。用 `httptest` 伪造 LLM 服务端，断言循环时序、`tool_calls` 配对、
+错误回灌、步数刹车、路径越界拒绝。
 
 ---
 
-## 已知的"故意不做"
+## License
 
-这是学习项目，以下都留给你作为练习：
-
-- ❌ 流式输出（SSE）
-- ❌ 重试退避
-- ❌ 滑动窗口 / 上下文压缩
-- ❌ 并行工具调用
-- ❌ 会话持久化
-- ❌ 结构化输出约束
-
-每一条都在 `docs/learning-path.md` 的对应阶段里，配了具体做法。
-
----
-
-## 一句话
-
-> **Agent = LLM + 工具 + 循环 + 上下文管理。**
-> 前三样一周能学会，第四样是一辈子的事。
-> 你的后端功底在第四样上是加分项——别浪费它去背框架 API。
+MIT
