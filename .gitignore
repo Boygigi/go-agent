@@ -1,0 +1,35 @@
+# 编译产物
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go 工作区文件
+go.work
+go.work.sum
+vendor/
+
+# 环境变量与密钥（重要：绝不要提交）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+*~
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 日志与临时文件
+*.log
+tmp/
