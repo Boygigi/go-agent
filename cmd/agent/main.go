@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"go-agent/internal/agent"
+	"go-agent/internal/envfile"
 	"go-agent/internal/llm"
 	"go-agent/internal/tools"
 )
@@ -41,7 +42,13 @@ func main() {
 	maxSteps := flag.Int("max-steps", 15, "最大步数（防死循环）")
 	workDir := flag.String("workdir", ".", "read_file 工具可访问的根目录")
 	mock := flag.Bool("mock", false, "不调用真实模型，用内置假模型演示 loop（无需 API Key）")
+	envPath := flag.String("env", ".env", ".env 文件路径（不存在则忽略）")
 	flag.Parse()
+
+	// 加载 .env。注意：命令行已设置的环境变量优先级更高，不会被覆盖。
+	if err := envfile.Load(*envPath); err != nil {
+		fmt.Fprintln(os.Stderr, "读取 .env 出错:", err)
+	}
 
 	var baseURL, apiKey, model string
 	var mockSrv *httptest.Server
@@ -58,7 +65,9 @@ func main() {
 			fmt.Fprintln(os.Stderr, "配置错误:", err)
 			fmt.Fprintln(os.Stderr, "\n先用 mock 模式体验：")
 			fmt.Fprintln(os.Stderr, "  go run ./cmd/agent -mock -once \"(3+5)*2 等于几\"")
-			fmt.Fprintln(os.Stderr, "\n或设置环境变量后重试，例如：")
+			fmt.Fprintln(os.Stderr, "\n或创建 .env 文件（推荐）：")
+			fmt.Fprintln(os.Stderr, "  echo DEEPSEEK_API_KEY=sk-... > .env")
+			fmt.Fprintln(os.Stderr, "\n或临时设置环境变量：")
 			fmt.Fprintln(os.Stderr, `  $env:DEEPSEEK_API_KEY="sk-..."`)
 			os.Exit(1)
 		}

@@ -1,5 +1,4 @@
 # 编译产物
-/bin/
 *.exe
 *.exe~
 *.dll
@@ -13,7 +12,7 @@ go.work
 go.work.sum
 vendor/
 
-# 环境变量与密钥（重要：绝不要提交）
+# 环境变量与密钥
 .env
 .env.*
 !.env.example
