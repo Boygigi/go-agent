@@ -6,21 +6,37 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](#license)
 [![Deps](https://img.shields.io/badge/dependencies-0-brightgreen)](#)
 
-零第三方依赖，约 1000 行 Go 代码，实现一个完整可用的 LLM Agent。
+零第三方依赖，约 900 行 Go 代码，实现一个完整可用的 LLM Agent。
+
 > **Agent = LLM + 工具 + 循环 + 上下文管理。**
 > 剥掉所有框架的包装，它就这么多。
 
 ---
 
-## 30 秒上手
+## 快速上手
 
-不需要 API Key，不需要注册：
+**1. 配置 Key**
 
 ```bash
-go run ./cmd/agent -mock -once "(3+5)*2 等于几"
+cp .env.example .env     # Windows: Copy-Item .env.example .env
+```
+
+编辑 `.env`，填入你的 Key（[DeepSeek 申请地址](https://platform.deepseek.com/api_keys)）：
+
+```ini
+DEEPSEEK_API_KEY=sk-你的真实key
+```
+
+**2. 运行**
+
+```bash
+go run ./cmd/agent -once "(3+5)*2 等于几"
 ```
 
 ```
+模型: deepseek-chat @ https://api.deepseek.com/v1
+工具: 3 个
+
 [step 1] 模型请求 1 个工具调用
   -> calculator({"expression":"(3+5)*2"})
   <- 16
@@ -28,23 +44,27 @@ go run ./cmd/agent -mock -once "(3+5)*2 等于几"
 
 === 最终回答 ===
 16
+
+[token] prompt=1122 completion=38 total=1160
 ```
 
 **两轮模型调用，一次工具执行。** 这就是 Agent 的全部。
 
+> 没有 Key 也能跑 `go test ./...` —— 测试用 `httptest` 伪造服务端，完全离线。
+
 ---
 
-## 接真实模型
+## 支持的服务
 
-复制模板，填入 Key，直接跑：
+复制模板，填入 Key，直接跑。
 
-```bash
-cp .env.example .env    # Windows: Copy-Item .env.example .env
-go run ./cmd/agent
-```
+| 服务 | 配置 |
+|---|---|
+| **DeepSeek**（推荐） | `DEEPSEEK_API_KEY=sk-...` |
+| OpenAI | `OPENAI_API_KEY=sk-...` |
+| 任意兼容服务 | `LLM_BASE_URL` + `LLM_API_KEY` + `LLM_MODEL` |
 
-支持 DeepSeek / OpenAI / 任意 OpenAI 兼容服务（Ollama、vLLM、Moonshot…）。
-详细配置见 **[指南](docs/guide.md)**。
+Ollama、vLLM、Moonshot、OneAPI 都走第三种。详细配置见 **[指南](docs/guide.md)**。
 
 ---
 
@@ -101,7 +121,7 @@ for step := 0; step < MaxSteps; step++ {
 ## 项目结构
 
 ```
-cmd/agent/          入口 + mock 模型
+cmd/agent/          入口
 internal/agent/     ★ 核心 loop（117 行）
 internal/llm/       OpenAI 协议客户端
 internal/tools/     工具注册表 + 三个内置工具

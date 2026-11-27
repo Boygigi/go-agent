@@ -5,7 +5,7 @@
 //	go run ./cmd/agent                          # 交互模式
 //	go run ./cmd/agent -once "输入一个问题"      # 单次执行
 //
-// 环境变量（二选一）：
+// 需要先配置 API Key（放到 .env 文件或环境变量中）：
 //
 //	DEEPSEEK_API_KEY  -> 使用 https://api.deepseek.com/v1, 模型 deepseek-chat
 //	OPENAI_API_KEY    -> 使用 https://api.openai.com/v1,   模型 gpt-4o-mini
@@ -17,7 +17,6 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"net/http/httptest"
 	"os"
 	"strings"
 
@@ -41,7 +40,6 @@ func main() {
 	verbose := flag.Bool("v", true, "打印每一步的工具调用过程")
 	maxSteps := flag.Int("max-steps", 15, "最大步数（防死循环）")
 	workDir := flag.String("workdir", ".", "read_file 工具可访问的根目录")
-	mock := flag.Bool("mock", false, "不调用真实模型，用内置假模型演示 loop（无需 API Key）")
 	envPath := flag.String("env", ".env", ".env 文件路径（不存在则忽略）")
 	flag.Parse()
 
@@ -50,27 +48,16 @@ func main() {
 		fmt.Fprintln(os.Stderr, "读取 .env 出错:", err)
 	}
 
-	var baseURL, apiKey, model string
-	var mockSrv *httptest.Server
-
-	if *mock {
-		mockSrv = startMockLLM()
-		defer mockSrv.Close()
-		baseURL, apiKey, model = mockSrv.URL, "mock-key", "mock-model"
-		fmt.Println("*** MOCK 模式：不消耗真实 token，用于观察 loop 时序 ***")
-	} else {
-		var err error
-		baseURL, apiKey, model, err = resolveConfig()
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "配置错误:", err)
-			fmt.Fprintln(os.Stderr, "\n先用 mock 模式体验：")
-			fmt.Fprintln(os.Stderr, "  go run ./cmd/agent -mock -once \"(3+5)*2 等于几\"")
-			fmt.Fprintln(os.Stderr, "\n或创建 .env 文件（推荐）：")
-			fmt.Fprintln(os.Stderr, "  echo DEEPSEEK_API_KEY=sk-... > .env")
-			fmt.Fprintln(os.Stderr, "\n或临时设置环境变量：")
-			fmt.Fprintln(os.Stderr, `  $env:DEEPSEEK_API_KEY="sk-..."`)
-			os.Exit(1)
-		}
+	baseURL, apiKey, model, err := resolveConfig()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "配置错误:", err)
+		fmt.Fprintln(os.Stderr, "\n创建 .env 文件（推荐）：")
+		fmt.Fprintln(os.Stderr, "  Copy-Item .env.example .env")
+		fmt.Fprintln(os.Stderr, "然后填入你的 API Key：")
+		fmt.Fprintln(os.Stderr, "  DEEPSEEK_API_KEY=sk-...")
+		fmt.Fprintln(os.Stderr, "\n或临时设置环境变量：")
+		fmt.Fprintln(os.Stderr, `  $env:DEEPSEEK_API_KEY="sk-..."`)
+		os.Exit(1)
 	}
 
 	client := llm.New(baseURL, apiKey, model)

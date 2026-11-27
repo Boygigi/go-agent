@@ -25,7 +25,7 @@
 |---|---|
 | Go | 1.21 或更高 |
 | 操作系统 | Windows / macOS / Linux |
-| API Key | 仅接真实模型时需要 |
+| API Key | **必需**（或用其他 OpenAI 兼容服务） |
 
 零第三方依赖，`go run` 直接跑，不需要 `go mod tidy`。
 
@@ -38,19 +38,18 @@ git clone https://github.com/Boygigi/go-agent.git
 cd go-agent
 ```
 
-### Mock 模式（推荐先跑这个）
+### 单次执行
 
-不需要 API Key，用内置假模型演示完整循环：
+配置好 Key 之后（见下方 [配置模型](#配置模型)）：
 
 ```bash
-go run ./cmd/agent -mock -once "(3+5)*2 等于几"
+go run ./cmd/agent -once "(3+5)*2 等于几"
 ```
 
 输出：
 
 ```
-*** MOCK 模式：不消耗真实 token，用于观察 loop 时序 ***
-模型: mock-model @ http://127.0.0.1:...
+模型: deepseek-chat @ https://api.deepseek.com/v1
 工具: 3 个
 
 [step 1] 模型请求 1 个工具调用
@@ -60,15 +59,17 @@ go run ./cmd/agent -mock -once "(3+5)*2 等于几"
 
 === 最终回答 ===
 16
+
+[token] prompt=1122 completion=38 total=1160
 ```
 
-**为什么先跑 mock？** 因为你现在最该看懂的是**循环的时序**（`messages`
-怎么从 2 条长到 5 条），而不是模型的回答质量。真模型反而会干扰注意力。
+**先看懂循环的时序**：`messages` 怎么从 2 条长到 5 条，
+每一步 `-> 工具(参数)` 和 `<- 结果` 分别对应数组里的哪条消息。
 
 ### 交互模式
 
 ```bash
-go run ./cmd/agent -mock
+go run ./cmd/agent
 ```
 
 ```
@@ -80,7 +81,7 @@ go run ./cmd/agent -mock
   <- 2
 [step 2] 最终回答 (finish=stop)
 
-（mock 模式）工具返回了：2。
+2
 
 > exit
 ```
@@ -161,7 +162,6 @@ go run ./cmd/agent
 | 参数 | 默认值 | 说明 |
 |---|---|---|
 | `-once` | `""` | 只执行一次这个输入然后退出 |
-| `-mock` | `false` | 使用内置假模型，无需 API Key |
 | `-v` | `true` | 打印每一步的工具调用过程 |
 | `-max-steps` | `15` | 最大步数（防死循环） |
 | `-workdir` | `.` | `read_file` 可访问的根目录 |
@@ -171,13 +171,16 @@ go run ./cmd/agent
 
 ```bash
 # 限制 3 步，观察刹车
-go run ./cmd/agent -mock -max-steps 3
+go run ./cmd/agent -max-steps 3 -once "帮我查一下今天的新闻"
 
 # 关闭详细输出
 go run ./cmd/agent -once "2+2" -v=false
 
 # 只允许读取 docs 目录
 go run ./cmd/agent -workdir docs
+
+# 使用另一份配置文件
+go run ./cmd/agent -env ../my.env
 ```
 
 ---
@@ -274,8 +277,9 @@ registry.Register(tools.Tool{
 | 4 | 工具改成 `return "", err`（不回灌 `ERROR:`） | Agent 崩掉 | **错误是给模型的信息，不是给你的异常** |
 | 5 | 把某个工具的 `Description` 改成 `"计算"` | 模型乱调或不调 | **工具描述就是 prompt** |
 
-> 实验 1 和 2 必须用真实模型才能看到 400——mock 服务端不校验协议。
-> 其余四个 mock 模式就能观察。
+> 实验 1 和 2 只能靠真实模型观察到 400——这是服务端的协议校验，
+> 本地测试里的假服务端同样不校验，所以别指望测试能替你发现。
+> 其余三个现象真实模型也能复现。
 
 ---
 
